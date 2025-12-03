@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clickable Grid Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .controls h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        label {
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input[type="number"] {
+            width: 80px;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        button.reset {
+            background-color: #ff9800;
+        }
+        
+        button.reset:hover {
+            background-color: #e68900;
+        }
+        
+        .error {
+            color: #d32f2f;
+            background-color: #ffebee;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: none;
+            font-weight: bold;
+        }
+
+        .label-controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .label-controls h3 {
+            margin-top: 0;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            cursor: pointer;
+        }
+
+        .label-options {
+            margin-top: 15px;
+            padding-left: 26px;
+            display: none;
+        }
+
+        .label-options.visible {
+            display: block;
+        }
+
+        .option-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .option-row input[type="number"] {
+            width: 100px;
+        }
+        
+        #gridContainer {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            max-width: 90vw;
+            overflow: auto;
+        }
+
+        #invertedGridContainer {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            max-width: 90vw;
+            overflow: auto;
+        }
+
+        #gridWrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #invertedGridWrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #leftLabels, #rightLabels, #invertedLeftLabels, #invertedRightLabels {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-family: monospace;
+            font-size: 14px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        #leftLabels, #invertedLeftLabels {
+            order: 0;
+        }
+
+        #grid, #invertedGrid {
+            order: 1;
+        }
+
+        #rightLabels, #invertedRightLabels {
+            order: 2;
+        }
+
+        .row-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .grid-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .grid-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .export-buttons button {
+            background-color: #2196F3;
+            font-size: 14px;
+            padding: 8px 16px;
+        }
+
+        .export-buttons button:hover {
+            background-color: #0b7dda;
+        }
+
+        .invert-button {
+            background-color: #9c27b0;
+            margin-top: 10px;
+        }
+
+        .invert-button:hover {
+            background-color: #7b1fa2;
+        }
+
+        #invertedGrid .square {
+            pointer-events: none;
+            cursor: default;
+        }
+
+        .grids-container {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        #grid {
+            display: grid;
+            gap: 1px;
+            background-color: #000;
+            border: 2px solid #000;
+            user-select: none;
+        }
+        
+        .square {
+            background-color: white;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .square:hover {
+            opacity: 0.7;
+        }
+        
+        .square.filled {
+            background-color: #ccc;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <h2>Grid Generator</h2>
+        <div class="input-group">
+            <label for="rows">Rows:</label>
+            <input type="number" id="rows" min="1" max="100" value="10">
+            <label for="columns">Columns:</label>
+            <input type="number" id="columns" min="1" max="100" value="20">
+        </div>
+        <div class="button-group">
+            <button onclick="generateGrid()">Generate Grid</button>
+            <button class="reset" onclick="resetGrid()">Reset Grid</button>
+        </div>
+        <div id="errorMessage" class="error"></div>
+    </div>
+    
+    <div class="label-controls">
+        <h3>Row Labels</h3>
+        <div class="checkbox-group">
+            <input type="checkbox" id="labelRows" onchange="toggleRowLabels()">
+            <label for="labelRows">Label rows</label>
+        </div>
+        <div id="labelOptions" class="label-options">
+            <div class="option-row">
+                <label for="startIndex">Start index:</label>
+                <input type="number" id="startIndex" value="1" onchange="updateRowLabels()">
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="alternateSides" onchange="updateRowLabels()">
+                <label for="alternateSides">Even numbers on left, odd on right</label>
+            </div>
+        </div>
+    </div>
+    
+    <div class="grids-container">
+        <div class="grid-section">
+            <div class="grid-title">Original Grid</div>
+            <div id="gridContainer">
+                <div id="gridWrapper">
+                    <div id="leftLabels"></div>
+                    <div id="grid"></div>
+                    <div id="rightLabels"></div>
+                </div>
+            </div>
+            <div class="export-buttons">
+                <button onclick="exportGrid('original', 'png')">Export as PNG</button>
+                <button onclick="exportGrid('original', 'jpg')">Export as JPG</button>
+            </div>
+            <button class="invert-button" onclick="invertContrast()">Invert Contrast</button>
+        </div>
+
+        <div class="grid-section" id="invertedSection" style="display: none;">
+            <div class="grid-title">Inverted Grid</div>
+            <div id="invertedGridContainer">
+                <div id="invertedGridWrapper">
+                    <div id="invertedLeftLabels"></div>
+                    <div id="invertedGrid"></div>
+                    <div id="invertedRightLabels"></div>
+                </div>
+            </div>
+            <div class="export-buttons">
+                <button onclick="exportGrid('inverted', 'png')">Export as PNG</button>
+                <button onclick="exportGrid('inverted', 'jpg')">Export as JPG</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isDrawing = false;
+        let currentRows = 0;
+        let currentColumns = 0;
+        let currentSquareSize = 0;
+
+        function calculateSquareSize(rows, columns) {
+            // Calculate square size based on grid dimensions
+            // Smaller squares for larger grids
+            const maxDimension = Math.max(rows, columns);
+            
+            if (maxDimension <= 20) return 40;
+            if (maxDimension <= 40) return 25;
+            if (maxDimension <= 60) return 18;
+            if (maxDimension <= 80) return 14;
+            return 10;
+        }
+
+        function updateRowLabels() {
+            const leftLabelsDiv = document.getElementById('leftLabels');
+            const rightLabelsDiv = document.getElementById('rightLabels');
+            const showLabels = document.getElementById('labelRows').checked;
+            
+            if (!showLabels || currentRows === 0) {
+                leftLabelsDiv.style.display = 'none';
+                rightLabelsDiv.style.display = 'none';
+                return;
+            }
+            
+            const startIndex = parseInt(document.getElementById('startIndex').value) || 1;
+            const alternateSides = document.getElementById('alternateSides').checked;
+            
+            leftLabelsDiv.innerHTML = '';
+            rightLabelsDiv.innerHTML = '';
+            
+            const labelHeight = `${currentRows * currentSquareSize + (currentRows - 1)}px`;
+            leftLabelsDiv.style.height = labelHeight;
+            rightLabelsDiv.style.height = labelHeight;
+            
+            if (alternateSides) {
+                // Show both sides
+                leftLabelsDiv.style.display = 'flex';
+                rightLabelsDiv.style.display = 'flex';
+                
+                // Label from bottom to top
+                for (let i = 0; i < currentRows; i++) {
+                    const rowNumber = startIndex + i;
+                    const label = document.createElement('div');
+                    label.className = 'row-label';
+                    label.style.height = `${currentSquareSize}px`;
+                    
+                    // Even numbers on left, odd on right
+                    if (rowNumber % 2 === 0) {
+                        label.textContent = rowNumber;
+                        leftLabelsDiv.insertBefore(label, leftLabelsDiv.firstChild);
+                        
+                        // Add empty placeholder on right
+                        const emptyLabel = document.createElement('div');
+                        emptyLabel.className = 'row-label';
+                        emptyLabel.style.height = `${currentSquareSize}px`;
+                        rightLabelsDiv.insertBefore(emptyLabel, rightLabelsDiv.firstChild);
+                    } else {
+                        label.textContent = rowNumber;
+                        rightLabelsDiv.insertBefore(label, rightLabelsDiv.firstChild);
+                        
+                        // Add empty placeholder on left
+                        const emptyLabel = document.createElement('div');
+                        emptyLabel.className = 'row-label';
+                        emptyLabel.style.height = `${currentSquareSize}px`;
+                        leftLabelsDiv.insertBefore(emptyLabel, leftLabelsDiv.firstChild);
+                    }
+                }
+            } else {
+                // Show only right side
+                leftLabelsDiv.style.display = 'none';
+                rightLabelsDiv.style.display = 'flex';
+                
+                // Label from bottom to top
+                for (let i = 0; i < currentRows; i++) {
+                    const rowNumber = startIndex + i;
+                    const label = document.createElement('div');
+                    label.className = 'row-label';
+                    label.textContent = rowNumber;
+                    label.style.height = `${currentSquareSize}px`;
+                    rightLabelsDiv.insertBefore(label, rightLabelsDiv.firstChild);
+                }
+            }
+        }
+
+        function toggleRowLabels() {
+            const labelOptions = document.getElementById('labelOptions');
+            const showLabels = document.getElementById('labelRows').checked;
+            
+            if (showLabels) {
+                labelOptions.classList.add('visible');
+            } else {
+                labelOptions.classList.remove('visible');
+            }
+            
+            updateRowLabels();
+            
+            // Hide inverted grid when regenerating
+            document.getElementById('invertedSection').style.display = 'none';
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 4000);
+        }
+
+        function generateGrid() {
+            const rows = parseInt(document.getElementById('rows').value);
+            const columns = parseInt(document.getElementById('columns').value);
+            
+            if (isNaN(rows) || isNaN(columns)) {
+                showError('Please enter valid numbers for rows and columns');
+                return;
+            }
+            
+            if (rows < 1 || rows > 100) {
+                showError('Rows must be between 1 and 100');
+                return;
+            }
+            
+            if (columns < 1 || columns > 100) {
+                showError('Columns must be between 1 and 100');
+                return;
+            }
+            
+            const squareSize = calculateSquareSize(rows, columns);
+            currentRows = rows;
+            currentColumns = columns;
+            currentSquareSize = squareSize;
+            
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            grid.style.gridTemplateColumns = `repeat(${columns}, ${squareSize}px)`;
+            grid.style.gridTemplateRows = `repeat(${rows}, ${squareSize}px)`;
+            
+            for (let i = 0; i < rows * columns; i++) {
+                const square = document.createElement('div');
+                square.className = 'square';
+                square.style.width = `${squareSize}px`;
+                square.style.height = `${squareSize}px`;
+                
+                square.addEventListener('mousedown', function(e) {
+                    e.preventDefault();
+                    isDrawing = true;
+                    this.classList.toggle('filled');
+                });
+                
+                square.addEventListener('mouseenter', function() {
+                    if (isDrawing) {
+                        this.classList.add('filled');
+                    }
+                });
+                
+                grid.appendChild(square);
+            }
+            
+            updateRowLabels();
+        }
+        
+        function resetGrid() {
+            const squares = document.querySelectorAll('.square');
+            squares.forEach(square => {
+                square.classList.remove('filled');
+            });
+        }
+
+        function invertContrast() {
+            if (currentRows === 0) {
+                showError('Please generate a grid first');
+                return;
+            }
+
+            const originalSquares = document.querySelectorAll('#grid .square');
+            const invertedGrid = document.getElementById('invertedGrid');
+            
+            // Clear inverted grid
+            invertedGrid.innerHTML = '';
+            invertedGrid.style.display = 'grid';
+            invertedGrid.style.gridTemplateColumns = `repeat(${currentColumns}, ${currentSquareSize}px)`;
+            invertedGrid.style.gridTemplateRows = `repeat(${currentRows}, ${currentSquareSize}px)`;
+            invertedGrid.style.gap = '1px';
+            invertedGrid.style.backgroundColor = '#000';
+            invertedGrid.style.border = '2px solid #000';
+            invertedGrid.style.userSelect = 'none';
+            
+            // Create inverted squares
+            originalSquares.forEach(originalSquare => {
+                const square = document.createElement('div');
+                square.className = 'square';
+                square.style.width = `${currentSquareSize}px`;
+                square.style.height = `${currentSquareSize}px`;
+                
+                // Invert: if original is filled (grey), make it white; if white, make it grey
+                if (originalSquare.classList.contains('filled')) {
+                    // Original is grey, so inverted should be white (no class)
+                } else {
+                    // Original is white, so inverted should be grey
+                    square.classList.add('filled');
+                }
+                
+                invertedGrid.appendChild(square);
+            });
+            
+            // Update inverted labels
+            updateInvertedLabels();
+            
+            // Show inverted section
+            document.getElementById('invertedSection').style.display = 'flex';
+        }
+
+        function updateInvertedLabels() {
+            const leftLabelsDiv = document.getElementById('invertedLeftLabels');
+            const rightLabelsDiv = document.getElementById('invertedRightLabels');
+            const showLabels = document.getElementById('labelRows').checked;
+            
+            if (!showLabels || currentRows === 0) {
+                leftLabelsDiv.style.display = 'none';
+                rightLabelsDiv.style.display = 'none';
+                return;
+            }
+            
+            const startIndex = parseInt(document.getElementById('startIndex').value) || 1;
+            const alternateSides = document.getElementById('alternateSides').checked;
+            
+            leftLabelsDiv.innerHTML = '';
+            rightLabelsDiv.innerHTML = '';
+            
+            const labelHeight = `${currentRows * currentSquareSize + (currentRows - 1)}px`;
+            leftLabelsDiv.style.height = labelHeight;
+            rightLabelsDiv.style.height = labelHeight;
+            
+            if (alternateSides) {
+                leftLabelsDiv.style.display = 'flex';
+                rightLabelsDiv.style.display = 'flex';
+                
+                for (let i = 0; i < currentRows; i++) {
+                    const rowNumber = startIndex + i;
+                    const label = document.createElement('div');
+                    label.className = 'row-label';
+                    label.style.height = `${currentSquareSize}px`;
+                    
+                    if (rowNumber % 2 === 0) {
+                        label.textContent = rowNumber;
+                        leftLabelsDiv.insertBefore(label, leftLabelsDiv.firstChild);
+                        
+                        const emptyLabel = document.createElement('div');
+                        emptyLabel.className = 'row-label';
+                        emptyLabel.style.height = `${currentSquareSize}px`;
+                        rightLabelsDiv.insertBefore(emptyLabel, rightLabelsDiv.firstChild);
+                    } else {
+                        label.textContent = rowNumber;
+                        rightLabelsDiv.insertBefore(label, rightLabelsDiv.firstChild);
+                        
+                        const emptyLabel = document.createElement('div');
+                        emptyLabel.className = 'row-label';
+                        emptyLabel.style.height = `${currentSquareSize}px`;
+                        leftLabelsDiv.insertBefore(emptyLabel, leftLabelsDiv.firstChild);
+                    }
+                }
+            } else {
+                leftLabelsDiv.style.display = 'none';
+                rightLabelsDiv.style.display = 'flex';
+                
+                for (let i = 0; i < currentRows; i++) {
+                    const rowNumber = startIndex + i;
+                    const label = document.createElement('div');
+                    label.className = 'row-label';
+                    label.textContent = rowNumber;
+                    label.style.height = `${currentSquareSize}px`;
+                    rightLabelsDiv.insertBefore(label, rightLabelsDiv.firstChild);
+                }
+            }
+        }
+
+        function exportGrid(type, format) {
+            const container = type === 'original' ? 
+                document.getElementById('gridWrapper') : 
+                document.getElementById('invertedGridWrapper');
+            
+            if (!container || currentRows === 0) {
+                showError('Please generate a grid first');
+                return;
+            }
+            
+            html2canvas(container, {
+                backgroundColor: '#ffffff',
+                scale: 2
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `grid-${type}-${Date.now()}.${format}`;
+                link.href = canvas.toDataURL(`image/${format === 'jpg' ? 'jpeg' : 'png'}`);
+                link.click();
+            }).catch(error => {
+                showError('Error exporting grid: ' + error.message);
+            });
+        }
+        
+        document.addEventListener('mouseup', function() {
+            isDrawing = false;
+        });
+        
+        // Generate initial grid on page load
+        generateGrid();
+    </script>
+</body>
+</html>
